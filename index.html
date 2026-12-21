@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>JARVIS</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#203653;--cyan:#67dfff;--muted:#9db2c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#15324c 0%,var(--bg) 55%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#edf7ff;min-height:100vh}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1b3048}
+.brand{font-size:20px;letter-spacing:5px;font-weight:700;color:var(--cyan)}.status{font-size:11px;color:#8ee8b4;letter-spacing:1px}
+main{max-width:760px;margin:auto;padding:18px 14px calc(24px + env(safe-area-inset-bottom))}
+.hero{text-align:center;padding:24px 0 18px}.orb{width:112px;height:112px;margin:auto;border:1px solid #4fc9ef;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 25px #39bde955,inset 0 0 24px #39bde933;position:relative}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #3a9fca66;border-radius:50%;inset:-9px}.orb:after{inset:8px;border-color:#8beaff55}
+.orb span{font-size:34px;color:var(--cyan);text-shadow:0 0 16px #42cfff}
+h1{font-size:22px;letter-spacing:3px;margin:18px 0 6px}.sub{color:var(--muted);font-size:13px}
+.notice{background:#111d2d;border:1px solid #28415d;border-radius:12px;padding:12px 14px;color:#b7cce0;font-size:12px;line-height:1.5;margin:16px 0}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:170px;max-height:42vh;overflow:auto;padding:4px 0 14px}
+.msg{max-width:88%;padding:12px 14px;border-radius:15px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.bot{align-self:flex-start;background:#13243a;border:1px solid #24415e}.user{align-self:flex-end;background:#12374a;border:1px solid #22617a}
+.composer{background:#0e1928;border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;background:transparent;border:0;outline:0;color:white;font:16px -apple-system;min-height:42px;max-height:120px;padding:10px}
+button,.filelabel{border:1px solid #2a526e;background:#132b40;color:var(--cyan);border-radius:12px;padding:11px 13px;font-size:14px}
+button:active{transform:scale(.97)}.send{background:#16435a;color:white;border-color:#367f9e;font-weight:700}
+.tools{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.tools button{font-size:12px;color:#c4d9ec}.small{font-size:11px;color:#8098b1;text-align:center;margin-top:14px}
+#photo{display:none}.preview{max-width:100%;max-height:160px;border-radius:10px;display:none;margin:8px 0}
+</style>
+</head>
+<body>
+<header><div class="brand">JARVIS</div><div class="status">● SİSTEM HAZIR</div></header>
+<main>
+<section class="hero">
+ <div class="orb"><span>J</span></div>
+ <h1>NASIL YARDIMCI OLABİLİRİM?</h1>
+ <div class="sub">Kişisel asistan arayüzü · Sürüm 0.1</div>
+</section>
+<div class="notice"><b>Kurulum notu:</b> Bu ilk prototip sohbet arayüzünü, cihaz içi not hafızasını ve tarayıcının desteklediği ses özelliklerini hazırlar. Gerçek yapay zekâ modeli henüz bağlı değil; model bağlantısını sonraki adımda kuracağız.</div>
+<section id="chat" class="chat" aria-live="polite">
+ <div class="msg bot">İyi akşamlar. JARVIS arayüzü hazır. Yapay zekâ bağlantım henüz kurulmadı; şimdilik notlarını saklayabilir ve arayüzü deneyebilirsin.</div>
+</section>
+<img id="preview" class="preview" alt="Seçilen fotoğraf önizlemesi">
+<div class="composer">
+ <textarea id="input" rows="1" placeholder="JARVIS'a mesaj yaz..."></textarea>
+ <button class="send" id="send">Gönder</button>
+</div>
+<div class="tools">
+ <button id="mic">🎙 Sesle yaz</button>
+ <button id="speak">🔊 Son yanıtı oku</button>
+ <label class="filelabel" for="photo">📷 Fotoğraf seç</label>
+ <button id="save">🧠 Notu hafızaya kaydet</button>
+ <button id="memory">Hafızayı göster</button>
+ <input id="photo" type="file" accept="image/*">
+</div>
+<div class="small">Veriler bu tarayıcının yerel hafızasında tutulur. Bu prototipte sunucuya gönderilmez.</div>
+</main>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('input');
+let lastReply='JARVIS arayüzü hazır. Gerçek yapay zekâ bağlantısı sonraki aşamada kurulacak.';
+let selectedImage=null;
+function add(text,who='bot'){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(who==='bot')lastReply=text}
+function notes(){try{return JSON.parse(localStorage.getItem('jarvis_notes')||'[]')}catch(e){return []}}
+function send(){const t=input.value.trim();if(!t)return;add(t,'user');input.value='';
+ const reply='Mesajını aldım. Ancak gerçek yapay zekâ modelim henüz bağlanmadı. Şimdilik önemli bilgileri “Notu hafızaya kaydet” düğmesiyle cihazında saklayabilirsin.';
+ setTimeout(()=>add(reply),250)}
+document.getElementById('send').onclick=send;
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+document.getElementById('save').onclick=()=>{const t=input.value.trim()||prompt('JARVIS hafızasına hangi notu kaydedeyim?');if(!t)return;const n=notes();n.push({text:t,at:new Date().toLocaleString('tr-TR')});localStorage.setItem('jarvis_notes',JSON.stringify(n));add('Notunu cihazındaki yerel hafızaya kaydettim.','bot');input.value=''};
+document.getElementById('memory').onclick=()=>{const n=notes();add(n.length?'Yerel hafızamdaki notlar:\n'+n.map((x,i)=>(i+1)+'. '+x.text+' ('+x.at+')').join('\n'):'Henüz kayıtlı not yok.','bot')};
+document.getElementById('speak').onclick=()=>{if(!('speechSynthesis'in window)){add('Bu tarayıcı sesli okumayı desteklemiyor.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(lastReply);u.lang='tr-TR';u.rate=.92;u.pitch=.82;speechSynthesis.speak(u)};
+document.getElementById('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Bu Safari sürümünde konuşmayı yazıya çevirme desteklenmiyor. Klavyedeki mikrofonu kullanabilirsin.');return}const r=new SR();r.lang='tr-TR';r.onresult=e=>{input.value=e.results[0][0].transcript};r.onerror=()=>add('Mikrofon kullanılamadı. Tarayıcı izinlerini kontrol et.');r.start()};
+document.getElementById('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;selectedImage=f;const p=document.getElementById('preview');p.src=URL.createObjectURL(f);p.style.display='block';add('Fotoğraf seçildi. Bu prototipte yalnızca önizlenir; henüz görüntü analizi yapılmaz.','bot')};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
